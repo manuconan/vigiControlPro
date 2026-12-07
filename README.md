@@ -1,5 +1,12 @@
 # VigiControl Pro
 
+[![CI](https://github.com/manuconan/vigiControlPro/actions/workflows/ci.yml/badge.svg)](https://github.com/manuconan/vigiControlPro/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
+![React 18](https://img.shields.io/badge/React-18-61DAFB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+
 Aplicación web para gestionar la vigilancia de un centro comercial o una gran superficie (tipo bricolaje): usuarios, turnos, incidencias e intervenciones, y el control diario del puesto: llaves, arneses y EPIs, contratas y visitas, objetos perdidos, libro de relevo, rondas, hurtos, protección contra incendios y avisos a mantenimiento.
 
 **Backend:** Java 21 · Spring Boot 3.5 · Spring Security + JWT · JPA/Hibernate · PostgreSQL 16 · Flyway · Swagger (springdoc)
