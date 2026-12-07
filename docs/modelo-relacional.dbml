@@ -1,0 +1,51 @@
+Modelo relacional del proyecto (dbdiagram.io):
+
+Table users {
+  id bigint [primary key]
+  username varchar(50) [unique, not null]
+  password varchar [not null]
+  role varchar(30) [not null, note: 'ROLE_ADMIN | ROLE_SUPERVISOR | ROLE_VIGILANTE']
+  enabled boolean [not null]
+  created_at timestamp
+}
+
+Table shifts {
+  id bigint [primary key]
+  user_id bigint [not null, note: 'vigilante asignado']
+  shift_type varchar [not null]
+  zone varchar(50) [not null, note: 'enum StoreZone']
+  start_time timestamp [not null]
+  end_time timestamp [not null]
+  status varchar(50) [not null, note: 'PROGRAMADO | EN_CURSO | FINALIZADO | CANCELADO']
+  created_at timestamp
+}
+
+Table incidents {
+  id bigint [primary key]
+  description varchar(500) [not null]
+  type varchar(50) [not null, note: 'enum IncidentType']
+  priority varchar(50) [not null, note: 'BAJA | MEDIA | ALTA | CRITICA']
+  zone varchar(50) [not null, note: 'enum StoreZone']
+  status varchar(50) [not null, note: 'ABIERTA | EN_CURSO | RESUELTA | CERRADA']
+  user_id bigint [not null, note: 'quien la registra']
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+}
+
+Table interventions {
+  id bigint [primary key]
+  incident_id bigint [not null]
+  user_id bigint [not null, note: 'quien la realiza']
+  description varchar(255) [not null]
+  type varchar(50) [not null]
+  status varchar(50) [not null, note: 'ABIERTA | EN_CURSO | FINALIZADA | CANCELADA']
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+}
+
+Ref: shifts.user_id > users.id
+Ref: incidents.user_id > users.id
+Ref: interventions.incident_id > incidents.id
+Ref: interventions.user_id > users.id
+
+Nota: la antigua tabla "location" se sustituyó por el enum StoreZone (columna zone).

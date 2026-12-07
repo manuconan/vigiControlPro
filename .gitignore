@@ -1,0 +1,60 @@
+HELP.md
+target/
+
+### Frontend ###
+frontend/node_modules/
+frontend/dist/
+frontend/dist-desktop/
+
+### Versión de escritorio (la genera empaquetar-windows.ps1) ###
+build/
+
+### Paquetes, registros y datos locales (nunca al repositorio) ###
+*.zip
+*.log
+logs/
+*.dump
+*.sql.gz
+*.backup
+frontend/.vite/
+.claude/
+
+### Secretos / configuración local ###
+.env
+.env.*
+!.env.example
+!frontend/.env.desktop
+application-local.properties
+*.pem
+*.key
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/

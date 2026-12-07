@@ -1,0 +1,14 @@
+# Copia este archivo como "application-local.properties" (está en .gitignore)
+# para arrancar la aplicación desde el IDE sin Docker.
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/vigicontrolpro
+spring.datasource.username=postgres
+spring.datasource.password=CAMBIA_ESTA_CONTRASEÑA
+
+# Mínimo 32 caracteres. Genera uno con: openssl rand -base64 48
+jwt.secret=CAMBIA_ESTE_SECRETO_POR_UNO_LARGO_Y_ALEATORIO_DE_32+
+
+app.admin.username=admin
+app.admin.password=CAMBIA_ESTA_CONTRASEÑA_DE_ADMIN
+
+spring.jpa.show-sql=true
