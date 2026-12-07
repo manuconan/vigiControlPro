@@ -9,8 +9,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     # Solo accesible desde la propia máquina (no desde la red). Para verla desde
     # otro PC usa un túnel SSH: ssh -L 5432:localhost:5432 usuario@servidor
+    # POSTGRES_PORT permite cambiarlo si la máquina ya tiene otro PostgreSQL en el 5432.
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
