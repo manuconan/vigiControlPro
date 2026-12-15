@@ -35,4 +35,12 @@ public class UserEntity {
     private boolean enabled;
 
     private LocalDateTime createdAt;
+
+    /** Puede ver y registrar casos de denuncias (el ADMIN siempre puede) */
+    @Column(nullable = false)
+    private boolean complaintsAccess;
+
+    public boolean canAccessComplaints() {
+        return enabled && (role == RoleName.ROLE_ADMIN || complaintsAccess);
+    }
 }

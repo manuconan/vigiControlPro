@@ -9,11 +9,12 @@ interface AuthState {
   /** true mientras se comprueba un token guardado al cargar la página */
   initializing: boolean;
   login: (username: string, password: string) => Promise<void>;
-  register: (username: string, password: string) => Promise<void>;
   logout: () => void;
   hasRole: (...roles: Role[]) => boolean;
   isAdmin: boolean;
   isManager: boolean;
+  /** ADMIN o usuario con permiso de denuncias (el servidor lo vuelve a comprobar siempre) */
+  canSeeComplaints: boolean;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -52,24 +53,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [startSession],
   );
 
-  const register = useCallback(
-    async (username: string, password: string) => startSession((await authApi.register(username, password)).token),
-    [startSession],
-  );
-
   const value = useMemo<AuthState>(() => {
     const hasRole = (...roles: Role[]) => !!user && roles.includes(user.role);
     return {
       user,
       initializing,
       login,
-      register,
       logout,
       hasRole,
       isAdmin: hasRole('ROLE_ADMIN'),
       isManager: hasRole('ROLE_ADMIN', 'ROLE_SUPERVISOR'),
+      canSeeComplaints: !!user?.canAccessComplaints,
     };
-  }, [user, initializing, login, register, logout]);
+  }, [user, initializing, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

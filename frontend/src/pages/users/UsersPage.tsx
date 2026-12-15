@@ -94,7 +94,10 @@ export function UsersPage() {
                         </div>
                       </td>
                       <td className={tdClass}>
-                        <RoleBadge role={u.role} />
+                        <div className="flex flex-wrap items-center gap-1">
+                          <RoleBadge role={u.role} />
+                          {u.complaintsAccess && u.role !== 'ROLE_ADMIN' && <Badge tone="orange">Denuncias</Badge>}
+                        </div>
                       </td>
                       <td className={tdClass}>
                         {u.enabled ? (
@@ -160,15 +163,17 @@ function UserFormModal({ user, isSelf, onClose }: { user?: User; isSelf: boolean
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>(user?.role ?? 'ROLE_VIGILANTE');
   const [enabled, setEnabled] = useState(user?.enabled ?? true);
+  const [complaintsAccess, setComplaintsAccess] = useState(user?.complaintsAccess ?? false);
 
   const save = useApiMutation(
     () => {
-      if (!user) return usersApi.create({ username: username.trim(), password, roleName: role });
+      if (!user) return usersApi.create({ username: username.trim(), password, roleName: role, complaintsAccess });
       const changes: UserUpdateInput = {};
       if (username.trim() !== user.username) changes.username = username.trim();
       if (password) changes.password = password;
       if (role !== user.role) changes.roleName = role;
       if (enabled !== user.enabled) changes.enabled = enabled;
+      if (complaintsAccess !== user.complaintsAccess) changes.complaintsAccess = complaintsAccess;
       return usersApi.update(user.id, changes);
     },
     {
@@ -235,6 +240,23 @@ function UserFormModal({ user, isSelf, onClose }: { user?: User; isSelf: boolean
             ))}
           </Select>
         </Field>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600"
+            checked={role === 'ROLE_ADMIN' || complaintsAccess}
+            disabled={role === 'ROLE_ADMIN'}
+            onChange={(e) => setComplaintsAccess(e.target.checked)}
+          />
+          <span className="text-sm">
+            <span className="font-medium text-slate-900">Acceso a casos de denuncias</span>
+            <span className="block text-slate-500">
+              {role === 'ROLE_ADMIN'
+                ? 'Los administradores siempre tienen acceso.'
+                : 'Datos personales y fotos: dáselo solo a quien lo necesite. Se puede retirar en cualquier momento.'}
+            </span>
+          </span>
+        </label>
         {user && (
           <label className="flex items-start gap-3">
             <input

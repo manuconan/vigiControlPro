@@ -27,5 +27,8 @@ public class UserUpdateDTO {
 
     private RoleName roleName;
 
+    /** Acceso a los casos de denuncias (null = no se cambia / no) */
+    private Boolean complaintsAccess;
+
     private Boolean enabled;
 }

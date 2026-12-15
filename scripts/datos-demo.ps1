@@ -116,12 +116,22 @@ if ($assetIds['AR-01']) {
     Invoke-Api POST "/assets/$($assetIds['AR-01'])/loans" @{ holderName = 'Andrés Molina'; holderCompany = 'Montajes Demo S.A.'; holderDocument = '00000001R'; reason = 'Trabajo en altura, estanterías zona jardín'; dueAt = $null } | Out-Null
 }
 
+# ------------------------------------------------------------------ Fichero de trabajadores de contratas (datos ficticios)
+foreach ($w in @(
+        @{ fullName = 'Rosa Ejemplo Pérez'; document = '00000010X'; company = 'Limpiezas Demo S.L.'; notes = 'Turno de mañana' },
+        @{ fullName = 'Juan Prueba Ruiz'; document = '00000011B'; company = 'Limpiezas Demo S.L.'; notes = '' },
+        @{ fullName = 'Felipe Modelo Gil'; document = '00000012N'; company = 'Mantenimiento Demo'; notes = '' },
+        @{ fullName = 'Samuel Ficticio Mora'; document = '00000013J'; company = 'Cafetería Demo'; notes = '' })) {
+    Invoke-Api POST '/contractor-workers' $w | Out-Null
+}
+
 # ------------------------------------------------------------------ Contratas y visitas
+$i = 0
 foreach ($v in @(
         @{ visitorName = 'Andrés Molina'; company = 'Montajes Demo S.A.'; visitorType = 'CONTRATA'; reason = 'Montaje de estanterías'; host = 'Jefe de tienda'; badge = 'C-04'; vehiclePlate = '0000 XYZ' },
         @{ visitorName = 'Pedro Sanz'; company = 'Transportes Ejemplo S.L.'; visitorType = 'TRANSPORTISTA'; reason = 'Entrega de material'; host = 'Recepción'; badge = 'T-02'; vehiclePlate = '1111 XYZ' },
         @{ visitorName = 'Lucía Ferrer'; company = 'Extintores Modelo'; visitorType = 'CONTRATA'; reason = 'Revisión trimestral de extintores'; host = 'Seguridad'; badge = 'C-07'; vehiclePlate = '' })) {
-    $v.document = 'X000000{0}T' -f (Get-Random -Maximum 10); $v.notes = ''   # documento ficticio
+    $i++; $v.document = 'X000000{0}T' -f $i; $v.notes = ''   # documento ficticio (distinto en cada persona)
     Invoke-Api POST '/visits' $v | Out-Null
 }
 

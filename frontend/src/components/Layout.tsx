@@ -6,6 +6,8 @@ import {
   CalendarClock,
   CalendarDays,
   ClipboardList,
+  Contact,
+  FileLock2,
   Flame,
   Footprints,
   HardHat,
@@ -33,6 +35,8 @@ interface NavItem {
   label: string;
   icon: typeof LayoutDashboard;
   roles?: Role[];
+  /** Permiso individual además del rol (denuncias: ADMIN o autorizado) */
+  requires?: 'complaints';
   badge?: 'handover' | 'keys' | 'epis' | 'fire';
 }
 
@@ -49,6 +53,7 @@ const NAV: { title?: string; items: NavItem[] }[] = [
       { to: '/incidencias', label: 'Incidencias', icon: AlertTriangle },
       { to: '/intervenciones', label: 'Intervenciones', icon: ClipboardList },
       { to: '/hurtos', label: 'Hurtos y retenciones', icon: ShoppingBag },
+      { to: '/denuncias', label: 'Casos de denuncias', icon: FileLock2, requires: 'complaints' },
       { to: '/mantenimiento', label: 'Avisos a mantenimiento', icon: Wrench },
     ],
   },
@@ -58,6 +63,7 @@ const NAV: { title?: string; items: NavItem[] }[] = [
       { to: '/llaves', label: 'Llaves', icon: KeyRound, badge: 'keys' },
       { to: '/epis', label: 'Arneses y EPIs', icon: HardHat, badge: 'epis' },
       { to: '/visitas', label: 'Contratas y visitas', icon: UserCheck },
+      { to: '/trabajadores', label: 'Fichero de contratas', icon: Contact, roles: ['ROLE_ADMIN'] },
       { to: '/objetos-perdidos', label: 'Objetos perdidos', icon: PackageSearch },
       { to: '/rondas', label: 'Rondas', icon: Footprints },
       { to: '/contra-incendios', label: 'Contra incendios', icon: Flame, badge: 'fire' },
@@ -89,14 +95,14 @@ function badgeCount(kind: NavItem['badge'], a: Alerts | undefined): number {
 }
 
 export function Layout() {
-  const { user, logout, hasRole } = useAuth();
+  const { user, logout, hasRole, canSeeComplaints } = useAuth();
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const alerts = useAlerts();
 
   useEffect(() => setOpen(false), [location.pathname]);
 
-  const sections = NAV.map((s) => ({ ...s, items: s.items.filter((item) => !item.roles || hasRole(...item.roles)) })).filter((s) => s.items.length);
+  const sections = NAV.map((s) => ({ ...s, items: s.items.filter((item) => (!item.roles || hasRole(...item.roles)) && (item.requires !== 'complaints' || canSeeComplaints)) })).filter((s) => s.items.length);
 
   const sidebar = (
     <div className="flex h-full flex-col bg-slate-900 text-slate-300">

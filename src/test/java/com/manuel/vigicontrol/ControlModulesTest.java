@@ -3,6 +3,7 @@ package com.manuel.vigicontrol;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.manuel.vigicontrol.support.IntegrationTest;
+import com.manuel.vigicontrol.support.TestUsers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,8 +45,7 @@ class ControlModulesTest extends IntegrationTest {
     @BeforeEach
     void login() throws Exception {
         admin = token(post("/auth/login"), "{\"username\":\"admin\",\"password\":\"AdminTest123\"}");
-        guard = token(post("/auth/register"),
-                "{\"username\":\"vig" + System.nanoTime() % 1_000_000_000 + "\",\"password\":\"Password123\"}");
+        guard = TestUsers.guardToken(mvc, json, "vig" + System.nanoTime() % 1_000_000_000);
     }
 
     // ------------------------------------------------------------------ helpers

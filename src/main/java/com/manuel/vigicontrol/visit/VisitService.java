@@ -1,6 +1,9 @@
 package com.manuel.vigicontrol.visit;
 
 import com.manuel.vigicontrol.common.CurrentUserProvider;
+import com.manuel.vigicontrol.common.Documents;
+import com.manuel.vigicontrol.contractor.ContractorWorkerEntity;
+import com.manuel.vigicontrol.contractor.ContractorWorkerService;
 import com.manuel.vigicontrol.common.PageResponse;
 import com.manuel.vigicontrol.common.QueryUtils;
 import com.manuel.vigicontrol.exception.ConflictException;
@@ -28,6 +31,7 @@ public class VisitService {
 
     private final VisitRepository repository;
     private final CurrentUserProvider currentUserProvider;
+    private final ContractorWorkerService workerService;
 
     @Transactional(readOnly = true)
     public PageResponse<VisitResponse> search(VisitFilter filter, Pageable pageable) {
@@ -44,6 +48,10 @@ public class VisitService {
         }
         VisitEntity visit = new VisitEntity();
         apply(visit, request);
+        if (repository.existsByDocumentIgnoreCaseAndExitedAtIsNull(visit.getDocument())) {
+            throw new ConflictException(visit.getVisitorName() + " (" + visit.getDocument()
+                    + ") ya está dentro: registra antes su salida");
+        }
         visit.setEnteredAt(LocalDateTime.now());
         visit.setRegisteredBy(currentUserProvider.getCurrentUser());
         repository.save(visit);
@@ -83,6 +91,22 @@ public class VisitService {
         repository.delete(find(id));
     }
 
+    /**
+     * Cierra las entradas que se quedaron abiertas de días anteriores
+     * (alguien se fue sin avisar o no se le dio salida).
+     * <p>
+     * El "día de trabajo" cambia a la hora {@code changeHour} (p. ej. las 5:00), no a medianoche:
+     * así una contrata que entra a las 22:00 y sale a las 2:00 no se cierra a las 0:00.
+     * Ejemplo con changeHour = 5: a las 6:00 del día 10 se cierra todo lo que entró antes del día 10;
+     * a las 3:00 del día 10 todavía es "el día 9", así que solo se cierra lo anterior al día 9.
+     *
+     * @return cuántas visitas se han cerrado
+     */
+    public int closeForgottenVisits(LocalDateTime now, int changeHour) {
+        LocalDateTime limit = now.minusHours(changeHour).toLocalDate().atStartOfDay();
+        return repository.closeForgotten(limit, now);
+    }
+
     private Specification<VisitEntity> spec(VisitFilter f) {
         List<Specification<VisitEntity>> specs = new ArrayList<>();
         if (f.inside() != null) {
@@ -94,14 +118,31 @@ public class VisitService {
         if (hasText(f.q())) {
             specs.add(textSearch(f.q(), "visitorName", "document", "company", "vehiclePlate", "badge", "host"));
         }
+        if (f.autoClosed() != null) {
+            specs.add((root, query, cb) -> cb.equal(root.get("autoClosed"), f.autoClosed()));
+        }
         specs.addAll(dayRange("enteredAt", f.from(), f.to()));
         return Specification.allOf(specs);
     }
 
     private void apply(VisitEntity v, VisitRequest r) {
-        v.setVisitorName(r.visitorName().trim());
-        v.setDocument(r.document().trim().toUpperCase());
-        v.setCompany(trimToNull(r.company()));
+        ContractorWorkerEntity worker = null;
+        if (r.workerId() != null) {
+            // Al corregir una visita antigua se respeta el trabajador aunque ya esté dado de baja
+            boolean same = v.getWorker() != null && v.getWorker().getId().equals(r.workerId());
+            worker = same ? v.getWorker() : workerService.findActive(r.workerId());
+        }
+        v.setWorker(worker);
+        if (worker != null) {
+            // Los datos de la ficha mandan: así no hay erratas en el DNI
+            v.setVisitorName(worker.getFullName());
+            v.setDocument(worker.getDocument());
+            v.setCompany(worker.getCompany());
+        } else {
+            v.setVisitorName(r.visitorName().trim());
+            v.setDocument(Documents.normalize(r.document().trim()));
+            v.setCompany(trimToNull(r.company()));
+        }
         v.setVisitorType(r.visitorType());
         v.setReason(r.reason().trim());
         v.setHost(trimToNull(r.host()));
@@ -120,7 +161,9 @@ public class VisitService {
                 v.getHost(), v.getBadge(), v.getVehiclePlate(), v.getEnteredAt(), v.getExitedAt(), v.isInside(),
                 v.getRegisteredBy().getUsername(),
                 v.getExitRegisteredBy() == null ? null : v.getExitRegisteredBy().getUsername(),
-                v.getNotes());
+                v.getNotes(),
+                v.getWorker() == null ? null : v.getWorker().getId(),
+                v.isAutoClosed());
     }
 
     private VisitEntity find(Long id) {

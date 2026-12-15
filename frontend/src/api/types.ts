@@ -55,6 +55,10 @@ export interface User {
   role: Role;
   enabled: boolean;
   createdAt: string | null;
+  /** Permiso de denuncias concedido por el ADMIN */
+  complaintsAccess: boolean;
+  /** Puede entrar en denuncias (ADMIN o con permiso) */
+  canAccessComplaints: boolean;
 }
 
 export interface UserSummary {
@@ -270,6 +274,9 @@ export interface Visit {
   registeredBy: string;
   exitRegisteredBy: string | null;
   notes: string | null;
+  workerId: number | null;
+  /** Nadie registró la salida: la cerró el sistema al cambiar de día */
+  autoClosed: boolean;
 }
 
 export interface VisitInput {
@@ -282,6 +289,71 @@ export interface VisitInput {
   badge: string;
   vehiclePlate: string;
   notes: string;
+  workerId: number | null;
+}
+
+// ---------------------------------------------------------------- Trabajadores de contratas
+
+export interface ContractorWorker {
+  id: number;
+  fullName: string;
+  document: string;
+  company: string;
+  active: boolean;
+  notes: string | null;
+  /** Está dentro de la tienda ahora mismo */
+  inside: boolean;
+  createdAt: string;
+}
+
+export interface ContractorWorkerInput {
+  fullName: string;
+  document: string;
+  company: string;
+  active: boolean;
+  notes: string;
+}
+
+// ---------------------------------------------------------------- Casos de denuncias
+
+export interface ComplaintPhoto {
+  id: number;
+  contentType: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
+export interface ComplaintSummary {
+  id: number;
+  caseNumber: string;
+  occurredAt: string;
+  facts: string;
+  amount: number;
+  repeatOffender: boolean;
+  suspectName: string | null;
+  suspectDocument: string | null;
+  registeredBy: string;
+}
+
+export interface ComplaintDetail extends ComplaintSummary {
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Otros casos con el mismo documento */
+  previousCases: number;
+  photos: ComplaintPhoto[];
+}
+
+export interface ComplaintInput {
+  caseNumber: string;
+  occurredAt: string;
+  facts: string;
+  amount: number;
+  repeatOffender: boolean;
+  suspectName: string | null;
+  suspectDocument: string | null;
+  notes: string | null;
 }
 
 // ---------------------------------------------------------------- Mantenimiento
@@ -569,6 +641,7 @@ export interface UserCreateInput {
   username: string;
   password: string;
   roleName: Role;
+  complaintsAccess: boolean;
 }
 
 export interface UserUpdateInput {
@@ -576,4 +649,5 @@ export interface UserUpdateInput {
   password?: string;
   roleName?: Role;
   enabled?: boolean;
+  complaintsAccess?: boolean;
 }

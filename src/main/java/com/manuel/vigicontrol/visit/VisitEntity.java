@@ -1,5 +1,6 @@
 package com.manuel.vigicontrol.visit;
 
+import com.manuel.vigicontrol.contractor.ContractorWorkerEntity;
 import com.manuel.vigicontrol.user.entity.UserEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -67,6 +68,18 @@ public class VisitEntity {
 
     @Column(length = 500)
     private String notes;
+
+    /** Trabajador del fichero de contratas (si se eligió de la lista) */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "worker_id")
+    private ContractorWorkerEntity worker;
+
+    /**
+     * La cerró el sistema al cambiar de día porque nadie registró la salida.
+     * En ese caso exitedAt es la hora del cierre, no la hora real de salida.
+     */
+    @Column(nullable = false)
+    private boolean autoClosed;
 
     public boolean isInside() {
         return exitedAt == null;

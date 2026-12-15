@@ -13,7 +13,9 @@ public class UserMapper {
                 user.getUsername(),
                 user.getRole().name(),
                 user.isEnabled(),
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                user.isComplaintsAccess(),
+                user.canAccessComplaints()
         );
     }
 }

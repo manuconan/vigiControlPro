@@ -57,6 +57,7 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setEnabled(true);
         user.setRole(request.getRoleName() != null ? request.getRoleName() : RoleName.ROLE_VIGILANTE);
+        user.setComplaintsAccess(Boolean.TRUE.equals(request.getComplaintsAccess()));
         user.setCreatedAt(LocalDateTime.now());
 
         userRepository.save(user);
@@ -122,6 +123,10 @@ public class UserService {
                 throw new ConflictException("No puedes desactivar tu propia cuenta");
             }
             user.setEnabled(request.getEnabled());
+        }
+
+        if (request.getComplaintsAccess() != null) {
+            user.setComplaintsAccess(request.getComplaintsAccess());
         }
 
         userRepository.save(user);

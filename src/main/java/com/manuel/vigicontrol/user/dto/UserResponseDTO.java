@@ -20,4 +20,10 @@ public class UserResponseDTO {
     private boolean enabled;
 
     private LocalDateTime createdAt;
+
+    /** Permiso concedido expresamente por el ADMIN */
+    private boolean complaintsAccess;
+
+    /** Lo que puede hacer de verdad: permiso concedido o ser ADMIN (para el menú del frontend) */
+    private boolean canAccessComplaints;
 }

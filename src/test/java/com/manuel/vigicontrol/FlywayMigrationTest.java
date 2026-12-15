@@ -75,8 +75,8 @@ class FlywayMigrationTest {
 
         MigrateResult result = flyway(url).migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(5);
-        assertThat(result.targetSchemaVersion).isEqualTo("5");
+        assertThat(result.migrationsExecuted).isEqualTo(7);
+        assertThat(result.targetSchemaVersion).isEqualTo("7");
         assertThat(columnLength(url, "incidents", "description")).isEqualTo(500);
         // V4: módulos de control
         assertThat(columnLength(url, "assets", "code")).isEqualTo(30);
@@ -91,9 +91,9 @@ class FlywayMigrationTest {
 
         MigrateResult result = flyway(url).migrate();
 
-        // V1 no se ejecuta (baseline); se aplican V2, V3, V4 y V5
-        assertThat(result.migrationsExecuted).isEqualTo(4);
-        assertThat(result.targetSchemaVersion).isEqualTo("5");
+        // V1 no se ejecuta (baseline); se aplican de V2 a V7
+        assertThat(result.migrationsExecuted).isEqualTo(6);
+        assertThat(result.targetSchemaVersion).isEqualTo("7");
 
         // Datos heredados normalizados
         assertThat(queryString(url, "select status from incidents")).isEqualTo("CERRADA");

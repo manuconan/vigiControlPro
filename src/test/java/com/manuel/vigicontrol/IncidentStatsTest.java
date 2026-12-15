@@ -3,6 +3,7 @@ package com.manuel.vigicontrol;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.manuel.vigicontrol.support.IntegrationTest;
+import com.manuel.vigicontrol.support.TestUsers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -118,11 +119,7 @@ class IncidentStatsTest extends IntegrationTest {
     @Test
     void unVigilantePuedeVerLasEstadisticas() throws Exception {
         String user = "statsuser" + System.nanoTime() % 100000;
-        MvcResult result = mvc.perform(post("/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + user + "\",\"password\":\"Password123\"}"))
-                .andReturn();
-        String token = objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+        String token = TestUsers.guardToken(mvc, objectMapper, user);
 
         mvc.perform(get("/incidents/stats").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())

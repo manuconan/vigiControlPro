@@ -17,13 +17,14 @@ import { HandoverPage } from './pages/HandoverPage';
 import { PatrolsPage } from './pages/PatrolsPage';
 import { TheftsPage } from './pages/thefts/TheftsPage';
 import { FirePage } from './pages/FirePage';
+import { WorkersPage } from './pages/WorkersPage';
+import { ComplaintsPage } from './pages/complaints/ComplaintsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage mode="login" />} />
-      <Route path="/registro" element={<LoginPage mode="register" />} />
+      <Route path="/login" element={<LoginPage />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
@@ -43,12 +44,15 @@ export default function App() {
           <Route path="contra-incendios" element={<FirePage />} />
           <Route path="hurtos" element={<TheftsPage />} />
           <Route path="mantenimiento" element={<MaintenancePage />} />
+          {/* Acceso restringido: la página comprueba el permiso y el servidor lo vuelve a comprobar */}
+          <Route path="denuncias" element={<ComplaintsPage />} />
 
           <Route element={<RequireAuth roles={['ROLE_ADMIN', 'ROLE_SUPERVISOR']} />}>
             <Route path="turnos" element={<ShiftsPage />} />
           </Route>
           <Route element={<RequireAuth roles={['ROLE_ADMIN']} />}>
             <Route path="usuarios" element={<UsersPage />} />
+            <Route path="trabajadores" element={<WorkersPage />} />
           </Route>
 
           <Route path="404" element={<NotFoundPage />} />

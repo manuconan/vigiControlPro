@@ -52,9 +52,27 @@ interface RequestOptions {
 }
 
 export async function api<T>(path: string, { method = 'GET', body, params }: RequestOptions = {}): Promise<T> {
+  const response = await send(path, { method, body, params });
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+/**
+ * Descarga un fichero protegido (p. ej. una foto) como Blob.
+ * Un <img src="/api/..."> no puede enviar el token; por eso se descarga con fetch
+ * y se muestra con URL.createObjectURL(blob).
+ */
+export async function apiBlob(path: string): Promise<Blob> {
+  // Accept */*: si pidiera JSON, el servidor respondería 406 al devolver una imagen
+  return (await send(path, {}, '*/*')).blob();
+}
+
+async function send(path: string, { method = 'GET', body, params }: RequestOptions, accept = 'application/json'): Promise<Response> {
   const token = tokenStorage.get();
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const headers: Record<string, string> = { Accept: accept };
+  // Con FormData (subida de ficheros) el navegador pone él mismo el Content-Type con el "boundary"
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
@@ -62,7 +80,7 @@ export async function api<T>(path: string, { method = 'GET', body, params }: Req
     response = await fetch(buildUrl(path, params), {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, 'No se puede conectar con el servidor');
@@ -82,7 +100,5 @@ export async function api<T>(path: string, { method = 'GET', body, params }: Req
     }
     throw new ApiError(response.status, message);
   }
-
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  return response;
 }
