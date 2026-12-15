@@ -29,4 +29,7 @@ public class UserRequestDTO {
     private String password;
 
     private RoleName roleName;
+
+    /** Acceso a los casos de denuncias (null = no se cambia / no) */
+    private Boolean complaintsAccess;
 }

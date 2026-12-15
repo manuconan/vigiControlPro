@@ -1,6 +1,12 @@
-import { api, type QueryParams } from './client';
+import { api, apiBlob, type QueryParams } from './client';
 import type {
   Alerts,
+  ComplaintDetail,
+  ComplaintInput,
+  ComplaintPhoto,
+  ComplaintSummary,
+  ContractorWorker,
+  ContractorWorkerInput,
   Asset,
   AssetInput,
   AssetLoan,
@@ -50,8 +56,6 @@ import type {
 export const authApi = {
   login: (username: string, password: string) =>
     api<AuthResponse>('/auth/login', { method: 'POST', body: { username, password } }),
-  register: (username: string, password: string) =>
-    api<AuthResponse>('/auth/register', { method: 'POST', body: { username, password } }),
   me: () => api<User>('/auth/me'),
 };
 
@@ -111,6 +115,32 @@ export const visitsApi = {
   update: (id: number, input: VisitInput) => api<Visit>(`/visits/${id}`, { method: 'PUT', body: input }),
   exit: (id: number, notes?: string) => api<Visit>(`/visits/${id}/exit`, { method: 'POST', body: { notes: notes ?? null } }),
   remove: (id: number) => api<void>(`/visits/${id}`, { method: 'DELETE' }),
+};
+
+export const workersApi = {
+  search: (params: QueryParams) => api<Page<ContractorWorker>>('/contractor-workers', { params }),
+  /** Búsqueda rápida por nombre, empresa o DNI (para registrar la entrada) */
+  lookup: (q: string) => api<ContractorWorker[]>('/contractor-workers/lookup', { params: { q } }),
+  companies: () => api<string[]>('/contractor-workers/companies'),
+  create: (input: ContractorWorkerInput) => api<ContractorWorker>('/contractor-workers', { method: 'POST', body: input }),
+  update: (id: number, input: ContractorWorkerInput) =>
+    api<ContractorWorker>(`/contractor-workers/${id}`, { method: 'PUT', body: input }),
+  remove: (id: number) => api<void>(`/contractor-workers/${id}`, { method: 'DELETE' }),
+};
+
+export const complaintsApi = {
+  search: (params: QueryParams) => api<Page<ComplaintSummary>>('/complaint-cases', { params }),
+  get: (id: number) => api<ComplaintDetail>(`/complaint-cases/${id}`),
+  create: (input: ComplaintInput) => api<ComplaintDetail>('/complaint-cases', { method: 'POST', body: input }),
+  update: (id: number, input: ComplaintInput) => api<ComplaintDetail>(`/complaint-cases/${id}`, { method: 'PUT', body: input }),
+  remove: (id: number) => api<void>(`/complaint-cases/${id}`, { method: 'DELETE' }),
+  uploadPhoto: (id: number, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return api<ComplaintPhoto>(`/complaint-cases/${id}/photos`, { method: 'POST', body: form });
+  },
+  photo: (id: number, photoId: number) => apiBlob(`/complaint-cases/${id}/photos/${photoId}`),
+  removePhoto: (id: number, photoId: number) => api<void>(`/complaint-cases/${id}/photos/${photoId}`, { method: 'DELETE' }),
 };
 
 export const maintenanceApi = {

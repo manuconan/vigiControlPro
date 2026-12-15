@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { LogOut, Plus } from 'lucide-react';
-import { visitsApi } from '../api/endpoints';
-import type { Visit, VisitorType } from '../api/types';
+import { LogOut, Plus, Search, X } from 'lucide-react';
+import { visitsApi, workersApi } from '../api/endpoints';
+import type { ContractorWorker, Visit, VisitorType } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { ChipGroup, DateRange, FilterBar, FilterSelect, SearchInput } from '../components/Filters';
 import { Badge } from '../components/ui/Badges';
@@ -19,6 +19,7 @@ import { useListParams } from '../lib/useListParams';
 const MULTI = ['type'];
 const INVALIDATE = ['visits', 'alerts'];
 const INSIDE_OPTIONS = { true: 'Dentro ahora', false: 'Ya han salido' };
+const AUTO_CLOSED_OPTIONS = { true: 'Salida no registrada', false: 'Salida registrada' };
 
 export function VisitsPage() {
   const { isManager } = useAuth();
@@ -62,11 +63,17 @@ export function VisitsPage() {
 
       <Card>
         <FilterBar activeFilters={list.activeFilters} onClear={list.clear}>
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-5">
             <div className="md:col-span-2">
               <SearchInput value={list.get('q')} onChange={(q) => list.setFilters({ q })} placeholder="Nombre, DNI, empresa, matrícula, tarjeta…" />
             </div>
             <FilterSelect value={inside === 'all' ? '' : inside} onChange={(v) => list.setFilters({ inside: v || 'all' })} placeholder="Todas (dentro y fuera)" options={INSIDE_OPTIONS} />
+            <FilterSelect
+              value={list.get('autoClosed')}
+              onChange={(autoClosed) => list.setFilters(autoClosed === 'true' ? { autoClosed, inside: 'all' } : { autoClosed })}
+              placeholder="Cualquier salida"
+              options={AUTO_CLOSED_OPTIONS}
+            />
             <DateRange from={list.get('from')} to={list.get('to')} onChange={(from, to) => list.setFilters({ from, to })} />
           </div>
           <ChipGroup label="Tipo" options={VISITOR_TYPE_LABEL} selected={list.getAll('type')} onToggle={(v) => list.toggle('type', v)} />
@@ -133,6 +140,11 @@ export function VisitsPage() {
                           <Badge tone="green" dot>
                             Dentro
                           </Badge>
+                        ) : v.autoClosed ? (
+                          // No sabemos a qué hora salió: no se inventa una hora
+                          <span title={`Cerrada por el sistema el ${formatDateTime(v.exitedAt)}`}>
+                            <Badge tone="amber">Salida no registrada</Badge>
+                          </span>
                         ) : (
                           <>
                             {formatTime(v.exitedAt!)}
@@ -191,6 +203,7 @@ export function VisitsPage() {
 }
 
 function VisitFormModal({ visit, onClose }: { visit?: Visit; onClose: () => void }) {
+  const [workerId, setWorkerId] = useState<number | null>(visit?.workerId ?? null);
   const [form, setForm] = useState({
     visitorName: visit?.visitorName ?? '',
     document: visit?.document ?? '',
@@ -204,7 +217,18 @@ function VisitFormModal({ visit, onClose }: { visit?: Visit; onClose: () => void
   });
   const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
 
-  const save = useApiMutation(() => (visit ? visitsApi.update(visit.id, form) : visitsApi.create(form)), {
+  /** Al elegir del fichero se rellenan nombre, DNI y empresa (y quedan bloqueados) */
+  const pickWorker = (w: ContractorWorker) => {
+    setWorkerId(w.id);
+    setForm((f) => ({ ...f, visitorName: w.fullName, document: w.document, company: w.company, visitorType: 'CONTRATA' }));
+  };
+  const clearWorker = () => {
+    setWorkerId(null);
+    setForm((f) => ({ ...f, visitorName: '', document: '', company: '' }));
+  };
+
+  const input = { ...form, workerId };
+  const save = useApiMutation(() => (visit ? visitsApi.update(visit.id, input) : visitsApi.create(input)), {
     invalidate: INVALIDATE,
     success: visit ? 'Cambios guardados' : `Entrada de ${form.visitorName} registrada`,
     toastErrors: false,
@@ -221,15 +245,27 @@ function VisitFormModal({ visit, onClose }: { visit?: Visit; onClose: () => void
       onSubmit={() => save.mutate()}
       onClose={onClose}
     >
+      {workerId ? (
+        <div className="flex items-center justify-between rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-800 ring-1 ring-inset ring-violet-200">
+          <span>
+            Trabajador del fichero: <strong>{form.visitorName}</strong> · {form.company}
+          </span>
+          <Button size="sm" variant="ghost" onClick={clearWorker}>
+            <X className="h-3.5 w-3.5" /> Cambiar
+          </Button>
+        </div>
+      ) : (
+        !visit && <WorkerLookup onPick={pickWorker} />
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nombre y apellidos" htmlFor="v-name">
-          <Input id="v-name" required maxLength={100} value={form.visitorName} onChange={(e) => set('visitorName', e.target.value)} />
+          <Input id="v-name" required maxLength={100} readOnly={!!workerId} value={form.visitorName} onChange={(e) => set('visitorName', e.target.value)} />
         </Field>
         <Field label="DNI / NIE" htmlFor="v-doc">
-          <Input id="v-doc" required maxLength={30} value={form.document} onChange={(e) => set('document', e.target.value.toUpperCase())} />
+          <Input id="v-doc" required maxLength={30} readOnly={!!workerId} value={form.document} onChange={(e) => set('document', e.target.value.toUpperCase())} />
         </Field>
         <Field label="Empresa" htmlFor="v-company">
-          <Input id="v-company" maxLength={100} value={form.company} onChange={(e) => set('company', e.target.value)} />
+          <Input id="v-company" maxLength={100} readOnly={!!workerId} value={form.company} onChange={(e) => set('company', e.target.value)} />
         </Field>
         <Field label="Tipo" htmlFor="v-type">
           <Select id="v-type" value={form.visitorType} onChange={(e) => set('visitorType', e.target.value)}>
@@ -255,5 +291,63 @@ function VisitFormModal({ visit, onClose }: { visit?: Visit; onClose: () => void
         <Textarea id="v-notes" maxLength={500} value={form.notes} onChange={(e) => set('notes', e.target.value)} className="min-h-[64px]" />
       </Field>
     </FormModal>
+  );
+}
+
+/**
+ * Buscador del fichero de contratas: se escribe parte del nombre, la empresa o el DNI
+ * y se elige de la lista. Quien ya está dentro aparece, pero no se puede elegir.
+ */
+function WorkerLookup({ onPick }: { onPick: (w: ContractorWorker) => void }) {
+  const [text, setText] = useState('');
+  const [q, setQ] = useState('');
+
+  // Espera 250 ms desde la última tecla antes de preguntar al servidor
+  useEffect(() => {
+    const t = setTimeout(() => setQ(text.trim()), 250);
+    return () => clearTimeout(t);
+  }, [text]);
+
+  const { data: results = [], isFetching } = useQuery({
+    queryKey: ['workers', 'lookup', q],
+    queryFn: () => workersApi.lookup(q),
+    enabled: q.length >= 2,
+  });
+
+  return (
+    <div className="rounded-lg border border-dashed border-slate-300 p-3">
+      <Field label="Buscar en el fichero de contratas" htmlFor="v-lookup" hint="Nombre, empresa o DNI (con o sin puntos). Si no aparece, rellena los datos a mano.">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input id="v-lookup" autoFocus autoComplete="off" className="pl-9" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ej.: Isabel, Eulen, 34863…" />
+        </div>
+      </Field>
+      {q.length >= 2 && (
+        <ul className="mt-2 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-md ring-1 ring-slate-200">
+          {results.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">{isFetching ? 'Buscando…' : 'No hay nadie en el fichero con ese dato.'}</li>}
+          {results.map((w) => (
+            <li key={w.id}>
+              <button
+                type="button"
+                disabled={w.inside}
+                onClick={() => onPick(w)}
+                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <span>
+                  <span className="font-medium text-slate-900">{w.fullName}</span>
+                  <span className="ml-2 font-mono text-xs text-slate-500">{w.document}</span>
+                  <span className="block text-xs text-slate-500">{w.company}</span>
+                </span>
+                {w.inside && (
+                  <Badge tone="green" dot>
+                    Ya está dentro
+                  </Badge>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

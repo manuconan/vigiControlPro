@@ -28,7 +28,9 @@ public final class VisitDtos {
             @Size(max = 100, message = "Máximo 100 caracteres") String host,
             @Size(max = 30, message = "Máximo 30 caracteres") String badge,
             @Size(max = 20, message = "Máximo 20 caracteres") String vehiclePlate,
-            @Size(max = 500, message = "Máximo 500 caracteres") String notes
+            @Size(max = 500, message = "Máximo 500 caracteres") String notes,
+            /** Opcional: trabajador del fichero de contratas. Si se indica, nombre, DNI y empresa se toman de su ficha */
+            Long workerId
     ) {
     }
 
@@ -50,7 +52,10 @@ public final class VisitDtos {
             boolean inside,
             String registeredBy,
             String exitRegisteredBy,
-            String notes
+            String notes,
+            Long workerId,
+            /** Salida no registrada: la cerró el sistema al cambiar de día */
+            boolean autoClosed
     ) {
     }
 
@@ -59,7 +64,8 @@ public final class VisitDtos {
             List<VisitorType> type,
             @Parameter(description = "Busca en nombre, documento, empresa, matrícula, tarjeta y a quién visita") String q,
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "true: solo las que se cerraron solas (nadie registró la salida)") Boolean autoClosed
     ) {
     }
 }

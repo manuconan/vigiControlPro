@@ -217,7 +217,7 @@ En `docs/tutoriales-docker/` están las notas de estudio sobre la puesta en marc
 
 | Recurso | VIGILANTE | SUPERVISOR | ADMIN |
 |---|---|---|---|
-| `POST /auth/login`, `/auth/register`, `GET /auth/me` | ✔ | ✔ | ✔ |
+| `POST /auth/login`, `GET /auth/me` | ✔ | ✔ | ✔ |
 | Incidencias: ver y crear, estadísticas (`GET /incidents/stats`) | ✔ | ✔ | ✔ |
 | Incidencias: editar, cambiar estado, borrar | | ✔ | ✔ |
 | Intervenciones: ver y crear | ✔ | ✔ | ✔ |
@@ -226,8 +226,14 @@ En `docs/tutoriales-docker/` están las notas de estudio sobre la puesta en marc
 | Turnos: `GET /shifts/me` | ✔ | ✔ | ✔ |
 | Turnos: planificar (CRUD) | | ✔ | ✔ (borrar solo ADMIN) |
 | Usuarios (CRUD) | | | ✔ |
+| Fichero de trabajadores de contratas: alta, edición, baja | | | ✔ |
+| Fichero de contratas: búsqueda rápida para registrar la entrada | ✔ | ✔ | ✔ |
+| Casos de denuncias: ver, registrar, subir fotos | con permiso | con permiso | ✔ |
+| Casos de denuncias: borrar casos y fotos | | | ✔ |
 
-El registro público (`/auth/register`) siempre crea usuarios **VIGILANTE**. Los demás roles los asigna un ADMIN en `POST /users`.
+**No hay registro público**: todas las cuentas las crea un ADMIN en `POST /users`. En una aplicación que guarda DNIs y fotos, nadie debe poder darse de alta a sí mismo.
+
+El acceso a **casos de denuncias** es un permiso individual (`complaintsAccess`) que concede o retira el ADMIN desde Usuarios. Se comprueba en cada petición contra la base de datos (`@PreAuthorize("@complaintAccess.allowed()")`), así que retirarlo surte efecto al momento aunque el usuario tenga la sesión abierta.
 
 ## Módulos de control del puesto
 
@@ -236,7 +242,9 @@ Pensados para el día a día de la vigilancia en una tienda grande. Todos los ro
 | Módulo (pantalla) | API | Qué controla | Reglas |
 |---|---|---|---|
 | **Llaves** (`/llaves`) y **Arneses y EPIs** (`/epis`) | `/assets`, `/assets/{id}/loans`, `/asset-loans` | Inventario, quién se lleva cada cosa, cuándo y hasta cuándo; historial de entregas y devoluciones | Una entrega abierta por elemento (índice único). No se entrega un EPI caducado o con la revisión vencida. Si se devuelve **dañado** pasa a «No apto». No se borra lo que tiene historial: se da de baja |
-| **Contratas y visitas** (`/visitas`) | `/visits`, `/visits/{id}/exit` | Entradas y salidas, quién está dentro ahora, tarjeta y matrícula | Una tarjeta no se puede dar a dos personas que estén dentro a la vez. La salida se registra una sola vez |
+| **Contratas y visitas** (`/visitas`) | `/visits`, `/visits/{id}/exit` | Entradas y salidas, quién está dentro ahora, tarjeta y matrícula. La entrada se puede registrar eligiendo al trabajador del fichero por nombre o DNI | Una tarjeta no se puede dar a dos personas que estén dentro a la vez. La misma persona no puede estar dentro dos veces. La salida se registra una sola vez. **Cierre automático**: lo que se quedó abierto de días anteriores se marca como «Salida no registrada» (el día cambia a las 5:00, configurable con `VISITS_CHANGE_HOUR`); no se inventa una hora de salida |
+| **Fichero de contratas** (`/trabajadores`, solo ADMIN) | `/contractor-workers`, `/contractor-workers/lookup` | Trabajadores habituales de cada contrata: nombre, DNI/NIE, empresa | El DNI se guarda normalizado (sin puntos ni guion) y es único. Con entradas registradas no se borra: se da de baja |
+| **Casos de denuncias** (`/denuncias`, acceso restringido) | `/complaint-cases`, `/complaint-cases/{id}/photos` | Nº de caso, hechos, importe, persona, reincidencia y fotos | Nº de caso único. Avisa de casos anteriores con el mismo documento. Fotos JPG/PNG/WEBP de hasta 5 MB, reconocidas por su contenido y servidas solo con token y sin caché |
 | **Objetos perdidos** (`/objetos-perdidos`) | `/lost-items`, `/lost-items/{id}/resolve` | Hallazgo, dónde se guarda y cómo se cierra (entregado, Ayuntamiento, desechado) | Para entregarlo al dueño hacen falta nombre y documento. Aviso a los 30 días en custodia |
 | **Libro de relevo** (`/relevo`) | `/handover-notes`, `/{id}/read`, `/read-all` | Novedades entre turnos y quién las ha leído | Las importantes se destacan. Solo borra el autor o un supervisor |
 | **Rondas** (`/rondas`) | `/patrol-points`, `/patrols`, `/patrols/current`, `/{id}/checks`, `/{id}/finish` | Puntos de control y rondas con su resultado punto a punto | Una ronda en curso por vigilante. Al terminar queda COMPLETADA o INCOMPLETA según los puntos revisados |
@@ -346,13 +354,13 @@ Los tests usan un **PostgreSQL real embebido** (no necesitan Docker ni PostgreSQ
 
 ```
 src/main/java/com/manuel/vigicontrol
-├── auth/          login, registro, /auth/me
+├── auth/          login, /auth/me (sin registro público)
 ├── security/      JWT, filtro, configuración de Spring Security
 ├── config/        CORS, OpenAPI, admin inicial
 ├── common/        ApiResponse, usuario actual
 ├── exception/     excepciones y handler global
 ├── user/  incident/  intervention/  shift/   (controller · dto · entity · enums · mapper · repository · service)
-├── asset/ lostitem/ visit/ maintenance/ handover/ patrol/ theft/ fire/
+├── asset/ lostitem/ visit/ contractor/ complaint/ maintenance/ handover/ patrol/ theft/ fire/
 │                  módulos de control: un paquete plano por módulo (Entity, Repository, Dtos, Service, Controller)
 ├── alert/         GET /alerts (resumen para el panel y el menú)
 └── shared/enums/  StoreZone

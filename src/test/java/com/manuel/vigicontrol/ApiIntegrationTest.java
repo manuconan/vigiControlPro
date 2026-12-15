@@ -1,6 +1,7 @@
 package com.manuel.vigicontrol;
 
 import com.manuel.vigicontrol.support.IntegrationTest;
+import com.manuel.vigicontrol.support.TestUsers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -50,13 +51,9 @@ class ApiIntegrationTest extends IntegrationTest {
         return login("admin", "AdminTest123");
     }
 
+    /** Vigilante nuevo creado por el admin (ya no existe el registro público) */
     private JsonNode register(String username) throws Exception {
-        MvcResult result = mvc.perform(post("/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json("{'username':'%s','password':'Password123'}", username)))
-                .andExpect(status().isCreated())
-                .andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString());
+        return TestUsers.createAndLogin(mvc, objectMapper, username, "ROLE_VIGILANTE");
     }
 
     private MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder builder, String token) {
@@ -102,17 +99,28 @@ class ApiIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void registroDuplicadoDevuelve409() throws Exception {
-        String name = uniqueName();
-        register(name);
+    void elRegistroPublicoNoExiste() throws Exception {
+        // Sin token no se puede crear ninguna cuenta: la ruta ya no es pública
         mvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json("{'username':'%s','password':'Password123'}", name)))
-                .andExpect(status().isConflict());
+                        .content(json("{'username':'%s','password':'Password123'}", uniqueName())))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("{'username':'%s','password':'Password123'}", uniqueName())))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void registroSiempreCreaVigilante() throws Exception {
+    void unVigilanteNoPuedeCrearCuentas() throws Exception {
+        String vigilante = register(uniqueName()).get("token").asText();
+        mvc.perform(auth(post("/users"), vigilante)
+                        .content(json("{'username':'%s','password':'Password123'}", uniqueName())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void elAdminCreaVigilantesPorDefecto() throws Exception {
         JsonNode response = register(uniqueName());
         org.junit.jupiter.api.Assertions.assertEquals("ROLE_VIGILANTE", response.get("role").asText());
     }

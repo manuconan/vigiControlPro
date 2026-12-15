@@ -23,10 +23,10 @@ public class DesktopWebConfig {
 
     /** Tiene que coincidir con las rutas de frontend/src/App.tsx */
     static final String[] SPA_ROUTES = {
-            "/", "/login", "/registro", "/incidencias", "/incidencias/{id}", "/intervenciones",
+            "/", "/login", "/incidencias", "/incidencias/{id}", "/intervenciones",
             "/mis-turnos", "/turnos", "/usuarios", "/404",
             "/relevo", "/llaves", "/epis", "/visitas", "/objetos-perdidos", "/rondas",
-            "/contra-incendios", "/hurtos", "/mantenimiento"
+            "/contra-incendios", "/hurtos", "/mantenimiento", "/trabajadores", "/denuncias"
     };
 
     /**
@@ -55,10 +55,10 @@ public class DesktopWebConfig {
     @Controller
     @Profile("desktop")
     static class SpaController {
-        @GetMapping({"/", "/login", "/registro", "/incidencias", "/incidencias/{id}", "/intervenciones",
+        @GetMapping({"/", "/login", "/incidencias", "/incidencias/{id}", "/intervenciones",
                 "/mis-turnos", "/turnos", "/usuarios", "/404",
                 "/relevo", "/llaves", "/epis", "/visitas", "/objetos-perdidos", "/rondas",
-                "/contra-incendios", "/hurtos", "/mantenimiento"})
+                "/contra-incendios", "/hurtos", "/mantenimiento", "/trabajadores", "/denuncias"})
         String index() {
             return "forward:/index.html";
         }
